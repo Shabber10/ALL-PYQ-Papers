@@ -12,8 +12,8 @@
 </div>
 
 <div align="center">
-  <h3>🚀https://pyqs-by-shabber.netlify.app🚀</h3>
-  <p>Search, filter, and access all 2,800+ previous year papers instantly online!</p>
+  <h3>🚀 <a href="https://all-pyq-papers.onrender.com">https://all-pyq-papers.onrender.com</a> 🚀</h3>
+  <p>Search, filter, preview, upload, and access all 2,870+ previous year papers &amp; 38,700+ question images online (hosted on Render &amp; Supabase)!</p>
 </div>
 
 ---
