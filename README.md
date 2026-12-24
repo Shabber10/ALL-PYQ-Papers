@@ -4,7 +4,7 @@ Frontend web portal for [ALL-PYQ-Papers](https://github.com/Shabber10/ALL-PYQ-Pa
 
 ## Features
 
-- **2,872+ Exam PDFs**: Browse Boards, JEE, NEET, and UPSC papers with cascading filters (Category, Board/Stream, Subject, Year, Study Status), column sorting, configurable rows per page, and URL query sync (`?cat=`, `?sub=`, `?subj=`, `?year=`, `?status=`, `?q=`, `?tab=`, `?paper=`).
+- **2,872+ Exam PDFs**: Browse Boards, JEE, NEET, and UPSC papers with cascading filters (Category, Board/Stream, Subject, Year, Study Status), column sorting, configurable rows per page, and clean RESTful URL routes (`/papers`, `/papers/:id`, `/papers/:category`, `/papers/:category/:year`, `/images/:slug`, `/saved`).
 - **Community Uploads (Supabase)**: Users can upload PDFs (up to 50 MB) via the **Upload Paper** modal into Supabase Storage (`pyq-uploads`) and `pyq_submissions` (`status = 'pending'`). Approved papers (`status = 'approved'`) appear automatically in the portal.
 - **In-App PDF Preview**: Inline PDF modal with Direct Embed (jsDelivr CDN, automatic `raw.githubusercontent.com` fallback for files >19.5 MB) and Google Docs Viewer toggle.
 - **Study Progress & Bookmarks**: Bookmark papers, mark them as solved, view recently opened papers, and filter saved items (`localStorage`).

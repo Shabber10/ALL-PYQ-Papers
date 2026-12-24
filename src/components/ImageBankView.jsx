@@ -12,8 +12,11 @@ import { getImageCdnUrl, getImageRawUrl } from '../utils/urls'
 
 const IMAGES_PER_PAGE = 24
 
-export default function ImageBankView({ banks }) {
-  const [selectedBank, setSelectedBank] = useState(null)
+export default function ImageBankView({ banks, selectedBankSlug, onSelectBankSlug }) {
+  const selectedBank = useMemo(
+    () => banks.find((b) => b.slug === selectedBankSlug) || null,
+    [banks, selectedBankSlug]
+  )
   const [images, setImages] = useState([])
   const [loading, setLoading] = useState(false)
   const [query, setQuery] = useState('')
@@ -89,7 +92,7 @@ export default function ImageBankView({ banks }) {
               key={bank.slug}
               type="button"
               className="bank-card"
-              onClick={() => setSelectedBank(bank)}
+              onClick={() => onSelectBankSlug(bank.slug)}
             >
               <div className="bank-card-top">
                 <span className="bank-title">{bank.label}</span>
@@ -118,7 +121,7 @@ export default function ImageBankView({ banks }) {
           <button
             type="button"
             className="btn btn-secondary btn-sm"
-            onClick={() => setSelectedBank(null)}
+            onClick={() => onSelectBankSlug(null)}
           >
             <ArrowLeft size={14} />
             <span>All Banks</span>

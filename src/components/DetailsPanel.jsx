@@ -30,7 +30,7 @@ export default function DetailsPanel({
   const cdnUrl = getCdnUrl(paper.download_url, paper.size_mb)
 
   const handleCopyLink = async () => {
-    const shareUrl = `${window.location.origin}${window.location.pathname}?paper=${paper.id}`
+    const shareUrl = `${window.location.origin}/papers/${encodeURIComponent(String(paper.id))}`
     try {
       await navigator.clipboard.writeText(shareUrl)
       setCopied(true)

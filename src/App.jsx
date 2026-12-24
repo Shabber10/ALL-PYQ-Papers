@@ -8,6 +8,7 @@ import PdfPreviewModal from './components/PdfPreviewModal'
 import ImageBankView from './components/ImageBankView'
 import UploadPaperModal from './components/UploadPaperModal'
 import { supabase } from './utils/supabase'
+import { parseRoute, buildRoute } from './utils/router'
 import papersData from './data/papers.json'
 
 const STORAGE_KEYS = {
@@ -35,25 +36,28 @@ function loadIdArray(key) {
 }
 
 export default function App() {
-  const initialParams = useMemo(() => new URLSearchParams(window.location.search), [])
+  const initialRoute = useMemo(
+    () => parseRoute(window.location.pathname, window.location.search, papersData),
+    []
+  )
 
-  const [activeTab, setActiveTab] = useState(() => initialParams.get('tab') || 'papers')
+  const [activeTab, setActiveTab] = useState(() => initialRoute.activeTab)
+  const [selectedBankSlug, setSelectedBankSlug] = useState(() => initialRoute.bankSlug)
   const [filters, setFilters] = useState(() => ({
-    search: initialParams.get('q') || '',
-    category: initialParams.get('cat') || '',
-    subcategory: initialParams.get('sub') || '',
-    subject: initialParams.get('subj') || '',
-    year: initialParams.get('year') || '',
-    status: initialParams.get('status') || ''
+    search: initialRoute.search,
+    category: initialRoute.category,
+    subcategory: initialRoute.subcategory,
+    subject: initialRoute.subject,
+    year: initialRoute.year,
+    status: initialRoute.status
   }))
   const [sortConfig, setSortConfig] = useState({ key: 'year', direction: 'desc' })
   const [itemsPerPage, setItemsPerPage] = useState(20)
   const [currentPage, setCurrentPage] = useState(1)
 
   const [selectedPaper, setSelectedPaper] = useState(() => {
-    const paperId = Number(initialParams.get('paper'))
-    if (!paperId) return null
-    return papersData.find((p) => p.id === paperId) || null
+    if (!initialRoute.paperId) return null
+    return papersData.find((p) => String(p.id) === String(initialRoute.paperId)) || null
   })
   const [previewPaper, setPreviewPaper] = useState(null)
   const [uploadOpen, setUploadOpen] = useState(false)
@@ -119,22 +123,43 @@ export default function App() {
     localStorage.setItem(STORAGE_KEYS.recent, JSON.stringify(recentIds))
   }, [recentIds])
 
-  // Sync URL query params for shareable links
+  // Sync RESTful path URL
   useEffect(() => {
-    const params = new URLSearchParams()
-    if (activeTab !== 'papers') params.set('tab', activeTab)
-    if (filters.search) params.set('q', filters.search)
-    if (filters.category) params.set('cat', filters.category)
-    if (filters.subcategory) params.set('sub', filters.subcategory)
-    if (filters.subject) params.set('subj', filters.subject)
-    if (filters.year) params.set('year', filters.year)
-    if (filters.status) params.set('status', filters.status)
-    if (selectedPaper) params.set('paper', String(selectedPaper.id))
+    const nextUrl = buildRoute({
+      activeTab,
+      filters,
+      selectedPaper,
+      selectedBankSlug
+    })
+    const currentUrl = `${window.location.pathname}${window.location.search}`
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl)
+    }
+  }, [activeTab, filters, selectedPaper, selectedBankSlug])
 
-    const qs = params.toString()
-    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname
-    window.history.replaceState(null, '', nextUrl)
-  }, [activeTab, filters, selectedPaper])
+  // Handle browser Back / Forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseRoute(window.location.pathname, window.location.search, allPapers)
+      setActiveTab(parsed.activeTab)
+      setSelectedBankSlug(parsed.bankSlug)
+      setFilters({
+        search: parsed.search,
+        category: parsed.category,
+        subcategory: parsed.subcategory,
+        subject: parsed.subject,
+        year: parsed.year,
+        status: parsed.status
+      })
+      setSelectedPaper(
+        parsed.paperId
+          ? allPapers.find((p) => String(p.id) === String(parsed.paperId)) || null
+          : null
+      )
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [allPapers])
 
   // Global keyboard shortcuts (/ to search, Esc to close drawer)
   useEffect(() => {
@@ -328,7 +353,11 @@ export default function App() {
       />
 
       {activeTab === 'images' ? (
-        <ImageBankView banks={imageBanks} />
+        <ImageBankView
+          banks={imageBanks}
+          selectedBankSlug={selectedBankSlug}
+          onSelectBankSlug={setSelectedBankSlug}
+        />
       ) : (
         <>
           <KPICards
