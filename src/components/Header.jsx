@@ -1,5 +1,5 @@
 import React from 'react'
-import { BookOpen, FileText, Image as ImageIcon, Bookmark } from 'lucide-react'
+import { BookOpen, FileText, Image as ImageIcon, Bookmark, Upload } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 
 export default function Header({
@@ -7,7 +7,8 @@ export default function Header({
   onTabChange,
   totalPapers,
   totalImages,
-  savedCount
+  savedCount,
+  onOpenUpload
 }) {
   return (
     <header className="header">
@@ -55,6 +56,15 @@ export default function Header({
             <span className="tab-count">{savedCount}</span>
           </button>
         </nav>
+
+        <button
+          type="button"
+          className="header-upload-btn"
+          onClick={onOpenUpload}
+        >
+          <Upload size={15} />
+          <span>Upload Paper</span>
+        </button>
 
         <ThemeToggle />
       </div>

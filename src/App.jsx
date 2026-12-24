@@ -6,6 +6,8 @@ import Table from './components/Table'
 import DetailsPanel from './components/DetailsPanel'
 import PdfPreviewModal from './components/PdfPreviewModal'
 import ImageBankView from './components/ImageBankView'
+import UploadPaperModal from './components/UploadPaperModal'
+import { supabase } from './utils/supabase'
 import papersData from './data/papers.json'
 
 const STORAGE_KEYS = {
@@ -54,6 +56,8 @@ export default function App() {
     return papersData.find((p) => p.id === paperId) || null
   })
   const [previewPaper, setPreviewPaper] = useState(null)
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [communityPapers, setCommunityPapers] = useState([])
 
   const [savedIds, setSavedIds] = useState(() => loadIdSet(STORAGE_KEYS.saved))
   const [solvedIds, setSolvedIds] = useState(() => loadIdSet(STORAGE_KEYS.solved))
@@ -70,6 +74,38 @@ export default function App() {
       })
       .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (!supabase) return
+    supabase
+      .from('pyq_submissions')
+      .select('id, category, subcategory, year, subject, filename, storage_path, public_url, size_mb')
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setCommunityPapers(
+            data.map((row) => ({
+              id: `sb-${row.id}`,
+              category: row.category,
+              subcategory: row.subcategory,
+              year: row.year,
+              subject: row.subject,
+              filename: row.filename,
+              path: row.storage_path,
+              size_mb: Number(row.size_mb) || 0,
+              download_url: row.public_url,
+              source: 'community'
+            }))
+          )
+        }
+      })
+  }, [])
+
+  const allPapers = useMemo(
+    () => [...communityPapers, ...papersData],
+    [communityPapers]
+  )
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.saved, JSON.stringify(Array.from(savedIds)))
@@ -118,19 +154,19 @@ export default function App() {
   }, [previewPaper])
 
   const overallStats = useMemo(() => {
-    let total = papersData.length
+    let total = allPapers.length
     let upsc = 0
     let competitive = 0
     let boards = 0
 
-    papersData.forEach((p) => {
+    allPapers.forEach((p) => {
       if (p.category === 'UPSC') upsc++
       else if (p.category === 'Boards') boards++
       else if (p.category === 'JEE' || p.category === 'NEET') competitive++
     })
 
     return { total, upsc, competitive, boards }
-  }, [])
+  }, [allPapers])
 
   const totalImages = useMemo(
     () => imageBanks.reduce((sum, b) => sum + (b.count || 0), 0),
@@ -169,34 +205,34 @@ export default function App() {
 
   const availableSubcategories = useMemo(() => {
     const subs = new Set()
-    papersData.forEach((p) => {
+    allPapers.forEach((p) => {
       if (!filters.category || p.category === filters.category) {
         subs.add(p.subcategory)
       }
     })
     return Array.from(subs).sort()
-  }, [filters.category])
+  }, [allPapers, filters.category])
 
   const availableSubjects = useMemo(() => {
     const subjs = new Set()
-    papersData.forEach((p) => {
+    allPapers.forEach((p) => {
       if (filters.category && p.category !== filters.category) return
       if (filters.subcategory && p.subcategory !== filters.subcategory) return
       subjs.add(p.subject)
     })
     return Array.from(subjs).sort()
-  }, [filters.category, filters.subcategory])
+  }, [allPapers, filters.category, filters.subcategory])
 
   const availableYears = useMemo(() => {
     const yrs = new Set()
-    papersData.forEach((p) => {
+    allPapers.forEach((p) => {
       if (filters.category && p.category !== filters.category) return
       if (filters.subcategory && p.subcategory !== filters.subcategory) return
       if (filters.subject && p.subject !== filters.subject) return
       if (p.year && p.year !== 'Unknown') yrs.add(p.year)
     })
     return Array.from(yrs).sort((a, b) => b.localeCompare(a))
-  }, [filters.category, filters.subcategory, filters.subject])
+  }, [allPapers, filters.category, filters.subcategory, filters.subject])
 
   const handleFilterChange = (key, value) => {
     setCurrentPage(1)
@@ -235,7 +271,7 @@ export default function App() {
   const filteredPapers = useMemo(() => {
     const query = filters.search.trim().toLowerCase()
 
-    const list = papersData.filter((paper) => {
+    const list = allPapers.filter((paper) => {
       if (activeTab === 'saved' && !savedIds.has(paper.id)) return false
       if (filters.category && paper.category !== filters.category) return false
       if (filters.subcategory && paper.subcategory !== filters.subcategory) return false
@@ -267,14 +303,14 @@ export default function App() {
       }
       return String(av).localeCompare(String(bv)) * dir
     })
-  }, [activeTab, filters, sortConfig, savedIds, solvedIds])
+  }, [allPapers, activeTab, filters, sortConfig, savedIds, solvedIds])
 
   const recentPapers = useMemo(
     () =>
       recentIds
-        .map((id) => papersData.find((p) => p.id === id))
+        .map((id) => allPapers.find((p) => p.id === id))
         .filter((p) => Boolean(p) && p.id !== selectedPaper?.id),
-    [recentIds, selectedPaper?.id]
+    [allPapers, recentIds, selectedPaper?.id]
   )
 
   return (
@@ -288,6 +324,7 @@ export default function App() {
         totalPapers={overallStats.total}
         totalImages={totalImages || 38715}
         savedCount={savedIds.size}
+        onOpenUpload={() => setUploadOpen(true)}
       />
 
       {activeTab === 'images' ? (
@@ -357,6 +394,11 @@ export default function App() {
       <PdfPreviewModal
         paper={previewPaper}
         onClose={() => setPreviewPaper(null)}
+      />
+
+      <UploadPaperModal
+        isOpen={uploadOpen}
+        onClose={() => setUploadOpen(false)}
       />
     </div>
   )
