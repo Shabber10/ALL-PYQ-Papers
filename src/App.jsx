@@ -1,31 +1,129 @@
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo, useEffect, useRef } from 'react'
 import Header from './components/Header'
 import KPICards from './components/KPICards'
 import FilterBar from './components/FilterBar'
 import Table from './components/Table'
 import DetailsPanel from './components/DetailsPanel'
+import PdfPreviewModal from './components/PdfPreviewModal'
+import ImageBankView from './components/ImageBankView'
 import papersData from './data/papers.json'
 
-export default function App() {
-  // State variables
-  const [filters, setFilters] = useState({
-    search: '',
-    category: '',
-    subcategory: '',
-    year: ''
-  })
-  const [selectedPaper, setSelectedPaper] = useState(null)
-  const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 20
+const STORAGE_KEYS = {
+  saved: 'pyq_saved_ids_v1',
+  solved: 'pyq_solved_ids_v1',
+  recent: 'pyq_recent_ids_v1'
+}
 
-  // 1. Static counts for Overall Repository scale (KPI cards)
+function loadIdSet(key) {
+  try {
+    const raw = localStorage.getItem(key)
+    return new Set(raw ? JSON.parse(raw) : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function loadIdArray(key) {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
+}
+
+export default function App() {
+  const initialParams = useMemo(() => new URLSearchParams(window.location.search), [])
+
+  const [activeTab, setActiveTab] = useState(() => initialParams.get('tab') || 'papers')
+  const [filters, setFilters] = useState(() => ({
+    search: initialParams.get('q') || '',
+    category: initialParams.get('cat') || '',
+    subcategory: initialParams.get('sub') || '',
+    subject: initialParams.get('subj') || '',
+    year: initialParams.get('year') || '',
+    status: initialParams.get('status') || ''
+  }))
+  const [sortConfig, setSortConfig] = useState({ key: 'year', direction: 'desc' })
+  const [itemsPerPage, setItemsPerPage] = useState(20)
+  const [currentPage, setCurrentPage] = useState(1)
+
+  const [selectedPaper, setSelectedPaper] = useState(() => {
+    const paperId = Number(initialParams.get('paper'))
+    if (!paperId) return null
+    return papersData.find((p) => p.id === paperId) || null
+  })
+  const [previewPaper, setPreviewPaper] = useState(null)
+
+  const [savedIds, setSavedIds] = useState(() => loadIdSet(STORAGE_KEYS.saved))
+  const [solvedIds, setSolvedIds] = useState(() => loadIdSet(STORAGE_KEYS.solved))
+  const [recentIds, setRecentIds] = useState(() => loadIdArray(STORAGE_KEYS.recent))
+  const [imageBanks, setImageBanks] = useState([])
+
+  const searchInputRef = useRef(null)
+
+  useEffect(() => {
+    fetch('/data/image-banks.json')
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setImageBanks(data)
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.saved, JSON.stringify(Array.from(savedIds)))
+  }, [savedIds])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.solved, JSON.stringify(Array.from(solvedIds)))
+  }, [solvedIds])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.recent, JSON.stringify(recentIds))
+  }, [recentIds])
+
+  // Sync URL query params for shareable links
+  useEffect(() => {
+    const params = new URLSearchParams()
+    if (activeTab !== 'papers') params.set('tab', activeTab)
+    if (filters.search) params.set('q', filters.search)
+    if (filters.category) params.set('cat', filters.category)
+    if (filters.subcategory) params.set('sub', filters.subcategory)
+    if (filters.subject) params.set('subj', filters.subject)
+    if (filters.year) params.set('year', filters.year)
+    if (filters.status) params.set('status', filters.status)
+    if (selectedPaper) params.set('paper', String(selectedPaper.id))
+
+    const qs = params.toString()
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname
+    window.history.replaceState(null, '', nextUrl)
+  }, [activeTab, filters, selectedPaper])
+
+  // Global keyboard shortcuts (/ to search, Esc to close drawer)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = document.activeElement?.tagName
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+      if (e.key === '/' && !isTyping) {
+        e.preventDefault()
+        setActiveTab('papers')
+        setTimeout(() => searchInputRef.current?.focus(), 0)
+      } else if (e.key === 'Escape' && !previewPaper) {
+        setSelectedPaper(null)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [previewPaper])
+
   const overallStats = useMemo(() => {
     let total = papersData.length
     let upsc = 0
     let competitive = 0
     let boards = 0
 
-    papersData.forEach(p => {
+    papersData.forEach((p) => {
       if (p.category === 'UPSC') upsc++
       else if (p.category === 'Boards') boards++
       else if (p.category === 'JEE' || p.category === 'NEET') competitive++
@@ -34,127 +132,232 @@ export default function App() {
     return { total, upsc, competitive, boards }
   }, [])
 
-  // Reset pagination when any filter changes
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [filters])
+  const totalImages = useMemo(
+    () => imageBanks.reduce((sum, b) => sum + (b.count || 0), 0),
+    [imageBanks]
+  )
 
-  // 2. Extract available subcategories based on chosen category
+  const handleSelectPaper = (paper) => {
+    setSelectedPaper(paper)
+    if (paper) {
+      setRecentIds((prev) => [paper.id, ...prev.filter((id) => id !== paper.id)].slice(0, 8))
+    }
+  }
+
+  const handlePreviewPaper = (paper) => {
+    handleSelectPaper(paper)
+    setPreviewPaper(paper)
+  }
+
+  const toggleSave = (id) => {
+    setSavedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const toggleSolved = (id) => {
+    setSolvedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
   const availableSubcategories = useMemo(() => {
-    if (!filters.category) return []
     const subs = new Set()
-    papersData.forEach(p => {
-      if (p.category === filters.category) {
+    papersData.forEach((p) => {
+      if (!filters.category || p.category === filters.category) {
         subs.add(p.subcategory)
       }
     })
     return Array.from(subs).sort()
   }, [filters.category])
 
-  // 3. Extract available years based on chosen category/subcategory
-  const availableYears = useMemo(() => {
-    const yrs = new Set()
-    papersData.forEach(p => {
+  const availableSubjects = useMemo(() => {
+    const subjs = new Set()
+    papersData.forEach((p) => {
       if (filters.category && p.category !== filters.category) return
       if (filters.subcategory && p.subcategory !== filters.subcategory) return
-      if (p.year && p.year !== 'Unknown') {
-        yrs.add(p.year)
-      }
+      subjs.add(p.subject)
     })
-    return Array.from(yrs).sort((a, b) => b.localeCompare(a)) // descending
+    return Array.from(subjs).sort()
   }, [filters.category, filters.subcategory])
 
-  // Handle single filter modification
+  const availableYears = useMemo(() => {
+    const yrs = new Set()
+    papersData.forEach((p) => {
+      if (filters.category && p.category !== filters.category) return
+      if (filters.subcategory && p.subcategory !== filters.subcategory) return
+      if (filters.subject && p.subject !== filters.subject) return
+      if (p.year && p.year !== 'Unknown') yrs.add(p.year)
+    })
+    return Array.from(yrs).sort((a, b) => b.localeCompare(a))
+  }, [filters.category, filters.subcategory, filters.subject])
+
   const handleFilterChange = (key, value) => {
-    setFilters(prev => {
+    setCurrentPage(1)
+    setFilters((prev) => {
       const next = { ...prev, [key]: value }
-      // If category is cleared, also clear subcategory
       if (key === 'category') {
         next.subcategory = ''
+        next.subject = ''
+      } else if (key === 'subcategory') {
+        next.subject = ''
       }
       return next
     })
   }
 
-  // Clear all filters
   const handleReset = () => {
     setFilters({
       search: '',
       category: '',
       subcategory: '',
-      year: ''
+      subject: '',
+      year: '',
+      status: ''
     })
     setSelectedPaper(null)
     setCurrentPage(1)
   }
 
-  // 4. Perform in-memory filtering of papers
+  const handleSort = (key) => {
+    setSortConfig((prev) => ({
+      key,
+      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc'
+    }))
+  }
+
   const filteredPapers = useMemo(() => {
     const query = filters.search.trim().toLowerCase()
-    
-    return papersData.filter(paper => {
-      // Category filter
+
+    const list = papersData.filter((paper) => {
+      if (activeTab === 'saved' && !savedIds.has(paper.id)) return false
       if (filters.category && paper.category !== filters.category) return false
-      
-      // Subcategory filter
       if (filters.subcategory && paper.subcategory !== filters.subcategory) return false
-      
-      // Year filter
+      if (filters.subject && paper.subject !== filters.subject) return false
       if (filters.year && paper.year !== filters.year) return false
-      
-      // Text search filter
+
+      if (filters.status === 'saved' && !savedIds.has(paper.id)) return false
+      if (filters.status === 'solved' && !solvedIds.has(paper.id)) return false
+      if (filters.status === 'unsolved' && solvedIds.has(paper.id)) return false
+
       if (query) {
-        const matchesSubject = paper.subject.toLowerCase().includes(query)
-        const matchesCategory = paper.category.toLowerCase().includes(query)
-        const matchesSubcategory = paper.subcategory.toLowerCase().includes(query)
-        const matchesYear = paper.year.toLowerCase().includes(query)
-        const matchesFilename = paper.filename.toLowerCase().includes(query)
-        
-        return matchesSubject || matchesCategory || matchesSubcategory || matchesYear || matchesFilename
+        return (
+          paper.subject.toLowerCase().includes(query) ||
+          paper.category.toLowerCase().includes(query) ||
+          paper.subcategory.toLowerCase().includes(query) ||
+          paper.year.toLowerCase().includes(query) ||
+          paper.filename.toLowerCase().includes(query)
+        )
       }
-      
       return true
     })
-  }, [filters])
+
+    const dir = sortConfig.direction === 'asc' ? 1 : -1
+    return [...list].sort((a, b) => {
+      const av = a[sortConfig.key]
+      const bv = b[sortConfig.key]
+      if (typeof av === 'number' && typeof bv === 'number') {
+        return (av - bv) * dir
+      }
+      return String(av).localeCompare(String(bv)) * dir
+    })
+  }, [activeTab, filters, sortConfig, savedIds, solvedIds])
+
+  const recentPapers = useMemo(
+    () =>
+      recentIds
+        .map((id) => papersData.find((p) => p.id === id))
+        .filter((p) => Boolean(p) && p.id !== selectedPaper?.id),
+    [recentIds, selectedPaper?.id]
+  )
 
   return (
     <div className="app-container">
-      {/* Header with Title and Dark Mode Toggle */}
-      <Header />
-      
-      {/* Overview Stat Cards */}
-      <KPICards stats={overallStats} />
-      
-      {/* Search and Dropdown Filter Row */}
-      <FilterBar 
-        filters={filters}
-        onFilterChange={handleFilterChange}
-        onReset={handleReset}
-        availableSubcategories={availableSubcategories}
-        availableYears={availableYears}
+      <Header
+        activeTab={activeTab}
+        onTabChange={(tab) => {
+          setActiveTab(tab)
+          setCurrentPage(1)
+        }}
+        totalPapers={overallStats.total}
+        totalImages={totalImages || 38715}
+        savedCount={savedIds.size}
       />
-      
-      {/* Main Layout Area: Grid splits if details panel is visible */}
-      <main className="main-layout">
-        <div className={`table-container-wrapper ${selectedPaper ? 'collapsed' : ''}`}>
-          <Table 
-            papers={filteredPapers}
-            selectedPaper={selectedPaper}
-            onSelectPaper={setSelectedPaper}
-            currentPage={currentPage}
-            onPageChange={setCurrentPage}
-            itemsPerPage={itemsPerPage}
+
+      {activeTab === 'images' ? (
+        <ImageBankView banks={imageBanks} />
+      ) : (
+        <>
+          <KPICards
+            stats={overallStats}
+            activeCategory={filters.category}
+            onSelectCategory={(cat) => {
+              setActiveTab('papers')
+              handleFilterChange('category', cat)
+            }}
+            savedCount={savedIds.size}
+            solvedCount={solvedIds.size}
           />
-        </div>
-        
-        {/* Right drawer details panel */}
-        {selectedPaper && (
-          <DetailsPanel 
-            paper={selectedPaper}
-            onClose={() => setSelectedPaper(null)}
+
+          <FilterBar
+            filters={filters}
+            onFilterChange={handleFilterChange}
+            onReset={handleReset}
+            availableSubcategories={availableSubcategories}
+            availableSubjects={availableSubjects}
+            availableYears={availableYears}
+            searchInputRef={searchInputRef}
           />
-        )}
-      </main>
+
+          <main className={`main-layout ${selectedPaper ? 'with-drawer' : ''}`}>
+            <Table
+              papers={filteredPapers}
+              selectedPaper={selectedPaper}
+              onSelectPaper={handleSelectPaper}
+              currentPage={currentPage}
+              onPageChange={setCurrentPage}
+              itemsPerPage={itemsPerPage}
+              onItemsPerPageChange={(n) => {
+                setItemsPerPage(n)
+                setCurrentPage(1)
+              }}
+              sortConfig={sortConfig}
+              onSort={handleSort}
+              savedIds={savedIds}
+              solvedIds={solvedIds}
+              onToggleSave={toggleSave}
+              onToggleSolved={toggleSolved}
+              onPreview={handlePreviewPaper}
+              title={activeTab === 'saved' ? 'Saved & Bookmarked Papers' : 'Exam Papers'}
+            />
+
+            {selectedPaper && (
+              <DetailsPanel
+                paper={selectedPaper}
+                onClose={() => setSelectedPaper(null)}
+                isSaved={savedIds.has(selectedPaper.id)}
+                isSolved={solvedIds.has(selectedPaper.id)}
+                onToggleSave={toggleSave}
+                onToggleSolved={toggleSolved}
+                onPreview={handlePreviewPaper}
+                recentPapers={recentPapers}
+                onSelectPaper={handleSelectPaper}
+              />
+            )}
+          </main>
+        </>
+      )}
+
+      <PdfPreviewModal
+        paper={previewPaper}
+        onClose={() => setPreviewPaper(null)}
+      />
     </div>
   )
 }

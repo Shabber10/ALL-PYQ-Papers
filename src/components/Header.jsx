@@ -1,20 +1,63 @@
 import React from 'react'
-import { BookOpen } from 'lucide-react'
+import { BookOpen, FileText, Image as ImageIcon, Bookmark } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 
-export default function Header() {
+export default function Header({
+  activeTab,
+  onTabChange,
+  totalPapers,
+  totalImages,
+  savedCount
+}) {
   return (
     <header className="header">
-      <div className="header-title-container">
+      <div className="header-brand">
         <div className="logo-badge">
-          <BookOpen size={24} />
+          <BookOpen size={22} />
         </div>
         <div>
           <h1 className="header-title">ALL-PYQ-Papers</h1>
-          <p className="header-subtitle">Digital archive of Previous Year Question Papers (PYQs)</p>
+          <p className="header-subtitle">
+            Previous Year Question Papers &amp; Reference Archive
+          </p>
         </div>
       </div>
-      <ThemeToggle />
+
+      <div className="header-nav">
+        <nav className="nav-tabs" aria-label="Workspace sections">
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'papers' ? 'active' : ''}`}
+            onClick={() => onTabChange('papers')}
+          >
+            <FileText size={15} />
+            <span>Papers</span>
+            <span className="tab-count">{totalPapers.toLocaleString()}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'images' ? 'active' : ''}`}
+            onClick={() => onTabChange('images')}
+          >
+            <ImageIcon size={15} />
+            <span>Image Bank</span>
+            <span className="tab-count">{totalImages.toLocaleString()}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'saved' ? 'active' : ''}`}
+            onClick={() => onTabChange('saved')}
+          >
+            <Bookmark size={15} />
+            <span>Saved</span>
+            <span className="tab-count">{savedCount}</span>
+          </button>
+        </nav>
+
+        <ThemeToggle />
+      </div>
     </header>
   )
 }
