@@ -50,7 +50,7 @@ All question papers and resources hosted in this repository are the property of 
 
 ---
 
-### 📬 Connect with Me
+### 📬 Connect with Me to upload files
 
 <div align="center">
   <a href="https://www.linkedin.com/in/shabber-hussain-0895711ab/"><img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white"/></a>
