@@ -1375,44 +1375,138 @@ kbd {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .filter-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .main-layout.with-drawer {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
+@media (max-width: 900px) {
+  .shortcut-hint {
+    display: none;
+  }
+
+  .header-subtitle {
+    display: none;
+  }
+
+  .tab-count {
+    display: none;
+  }
+}
+
 @media (max-width: 640px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
   .app-container {
-    padding: 0.85rem 0.85rem 2.25rem;
-    gap: 0.9rem;
+    padding: 0.75rem 0.75rem 2rem;
+    gap: 0.75rem;
   }
 
   .header {
-    padding: 0.9rem;
+    padding: 0.75rem 0.85rem;
+    gap: 0.65rem;
+  }
+
+  .logo-badge {
+    width: 36px;
+    height: 36px;
+  }
+
+  .header-title {
+    font-size: 1.05rem;
+  }
+
+  .header-nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.45rem;
+  }
+
+  .nav-tabs {
+    flex: 1;
+    justify-content: space-between;
+    padding: 0.22rem;
+  }
+
+  .nav-tab {
+    flex: 1;
+    justify-content: center;
+    padding: 0.48rem 0.5rem;
+  }
+
+  .nav-tab-label,
+  .upload-btn-label {
+    display: none;
+  }
+
+  .header-upload-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
   }
 
   .kpi-grid {
     grid-template-columns: 1fr 1fr;
-    gap: 0.65rem;
+    gap: 0.55rem;
   }
 
   .kpi-card {
-    padding: 0.82rem;
+    padding: 0.72rem;
+    gap: 0.6rem;
+  }
+
+  .kpi-icon-wrapper {
+    width: 34px;
+    height: 34px;
+  }
+
+  .kpi-label {
+    font-size: 0.72rem;
   }
 
   .kpi-value {
-    font-size: 1.25rem;
+    font-size: 1.15rem;
   }
 
-  .filter-grid {
-    grid-template-columns: 1fr;
+  .filter-card {
+    padding: 0.8rem;
+    gap: 0.65rem;
   }
 
-  .shortcut-hint {
+  .category-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .category-chips::-webkit-scrollbar {
     display: none;
+  }
+
+  .chip-btn {
+    flex-shrink: 0;
+    padding: 0.36rem 0.78rem;
+    font-size: 0.78rem;
+  }
+
+  .admin-topbar {
+    padding: 0.75rem;
+  }
+
+  .admin-search-wrap {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .table-wrapper {
