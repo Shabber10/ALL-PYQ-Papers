@@ -103,12 +103,14 @@ export function buildRoute({ activeTab, filters, selectedPaper, selectedBankSlug
   } else if (selectedPaper) {
     path = `/papers/${encodeURIComponent(String(selectedPaper.id))}`
     if (filters.category) query.set('cat', filters.category)
+    if (filters.year) query.set('year', filters.year)
+  } else if (filters.category) {
+    path = filters.year ? `/${filters.category}/${filters.year}` : `/${filters.category}`
   } else {
     path = '/'
-    if (filters.category) query.set('cat', filters.category)
+    if (filters.year) query.set('year', filters.year)
   }
 
-  if (filters.year) query.set('year', filters.year)
   if (filters.search) query.set('q', filters.search)
   if (filters.subcategory) query.set('sub', filters.subcategory)
   if (filters.subject) query.set('subj', filters.subject)
