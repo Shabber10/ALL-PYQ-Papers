@@ -19,6 +19,7 @@ export function parseRoute(pathname, search, papers) {
 
   const state = {
     activeTab: 'papers',
+    isAdmin: false,
     category: VALID_CATEGORIES[rawCat] || '',
     year: /^(19|20)\d{2}$/.test(rawYear) ? rawYear : '',
     paperId: null,
@@ -40,6 +41,11 @@ export function parseRoute(pathname, search, papers) {
   }
 
   const head = segments[0].toLowerCase()
+
+  if (head === 'admin') {
+    state.isAdmin = true
+    return state
+  }
 
   if (head === 'images') {
     state.activeTab = 'images'
@@ -90,7 +96,11 @@ export function parseRoute(pathname, search, papers) {
   return state
 }
 
-export function buildRoute({ activeTab, filters, selectedPaper, selectedBankSlug }) {
+export function buildRoute({ activeTab, adminMode, filters, selectedPaper, selectedBankSlug }) {
+  if (adminMode) {
+    return '/admin'
+  }
+
   let path = '/'
   const query = new URLSearchParams()
 
