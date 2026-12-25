@@ -47,9 +47,11 @@ export default function Header({
             type="button"
             className={`nav-tab ${activeTab === 'papers' ? 'active' : ''}`}
             onClick={() => onTabChange('papers')}
+            title="Papers"
+            aria-label={`Papers (${totalPapers.toLocaleString()})`}
           >
-            <FileText size={15} />
-            <span>Papers</span>
+            <FileText size={16} />
+            <span className="nav-tab-label">Papers</span>
             <span className="tab-count">{totalPapers.toLocaleString()}</span>
           </button>
 
@@ -57,9 +59,11 @@ export default function Header({
             type="button"
             className={`nav-tab ${activeTab === 'images' ? 'active' : ''}`}
             onClick={() => onTabChange('images')}
+            title="Image Bank"
+            aria-label={`Image Bank (${totalImages.toLocaleString()})`}
           >
-            <ImageIcon size={15} />
-            <span>Image Bank</span>
+            <ImageIcon size={16} />
+            <span className="nav-tab-label">Image Bank</span>
             <span className="tab-count">{totalImages.toLocaleString()}</span>
           </button>
 
@@ -67,9 +71,11 @@ export default function Header({
             type="button"
             className={`nav-tab ${activeTab === 'saved' ? 'active' : ''}`}
             onClick={() => onTabChange('saved')}
+            title="Saved"
+            aria-label={`Saved (${savedCount})`}
           >
-            <Bookmark size={15} />
-            <span>Saved</span>
+            <Bookmark size={16} />
+            <span className="nav-tab-label">Saved</span>
             <span className="tab-count">{savedCount}</span>
           </button>
         </nav>
@@ -78,9 +84,11 @@ export default function Header({
           type="button"
           className="header-upload-btn"
           onClick={onOpenUpload}
+          title="Upload Paper"
+          aria-label="Upload Paper"
         >
-          <Upload size={15} />
-          <span>Upload Paper</span>
+          <Upload size={16} />
+          <span className="upload-btn-label">Upload Paper</span>
         </button>
 
         <ThemeToggle />
