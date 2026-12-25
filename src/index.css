@@ -61,6 +61,7 @@
 }
 
 html.dark {
+  color-scheme: dark;
   --bg-page: linear-gradient(180deg, #090d1a 0%, #0f172a 45%, #0b0f19 100%);
   --bg-page-solid: #0b0f19;
   --bg-surface: #111827;
@@ -625,9 +626,24 @@ kbd {
 
 .filter-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(130px, 1fr)) auto;
+  grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(135px, 1fr)) auto;
   gap: 0.65rem;
   align-items: center;
+}
+
+@media (max-width: 1100px) {
+  .filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .search-input-wrap {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .search-input-wrap {
@@ -638,19 +654,20 @@ kbd {
 
 .search-icon {
   position: absolute;
-  left: 0.75rem;
+  left: 0.8rem;
   color: var(--accent-primary);
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  padding: 0.58rem 2.2rem 0.58rem 2.3rem;
+  height: 40px;
+  padding: 0 2.2rem 0 2.35rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-hairline);
   background: var(--bg-subtle);
   color: var(--text-primary);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -681,7 +698,8 @@ kbd {
 
 .filter-select {
   width: 100%;
-  padding: 0.58rem 0.75rem;
+  height: 40px;
+  padding: 0 0.75rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-hairline);
   background: var(--bg-subtle);
@@ -689,11 +707,28 @@ kbd {
   font-size: 0.86rem;
   font-weight: 500;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.filter-select:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.filter-select:focus {
+  border-color: var(--accent-primary);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
 }
 
 .filter-select:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.filter-grid .btn {
+  height: 40px;
+  padding: 0 0.95rem;
 }
 
 /* Buttons */
