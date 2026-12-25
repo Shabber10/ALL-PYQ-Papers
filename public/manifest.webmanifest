@@ -1,0 +1,21 @@
+{
+  "name": "ALL-PYQ-Papers Archive",
+  "short_name": "PYQ Archive",
+  "description": "Search, preview, and track 2,870+ Previous Year Question Papers and 38,700+ reference images.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
