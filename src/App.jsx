@@ -7,6 +7,7 @@ import DetailsPanel from './components/DetailsPanel'
 import PdfPreviewModal from './components/PdfPreviewModal'
 import ImageBankView from './components/ImageBankView'
 import UploadPaperModal from './components/UploadPaperModal'
+import AdminConsole from './components/AdminConsole'
 import { supabase } from './utils/supabase'
 import { parseRoute, buildRoute } from './utils/router'
 import papersData from './data/papers.json'
@@ -61,6 +62,7 @@ export default function App() {
   })
   const [previewPaper, setPreviewPaper] = useState(null)
   const [uploadOpen, setUploadOpen] = useState(false)
+  const [adminMode, setAdminMode] = useState(false)
   const [communityPapers, setCommunityPapers] = useState([])
 
   const [savedIds, setSavedIds] = useState(() => loadIdSet(STORAGE_KEYS.saved))
@@ -79,7 +81,7 @@ export default function App() {
       .catch(() => {})
   }, [])
 
-  useEffect(() => {
+  const fetchCommunityPapers = () => {
     if (!supabase) return
     supabase
       .from('pyq_submissions')
@@ -87,7 +89,7 @@ export default function App() {
       .eq('status', 'approved')
       .order('created_at', { ascending: false })
       .then(({ data }) => {
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setCommunityPapers(
             data.map((row) => ({
               id: `sb-${row.id}`,
@@ -104,6 +106,10 @@ export default function App() {
           )
         }
       })
+  }
+
+  useEffect(() => {
+    fetchCommunityPapers()
   }, [])
 
   const allPapers = useMemo(
@@ -344,12 +350,20 @@ export default function App() {
         activeTab={activeTab}
         onTabChange={(tab) => {
           setActiveTab(tab)
+          setAdminMode(false)
           setCurrentPage(1)
         }}
         totalPapers={overallStats.total}
         totalImages={totalImages || 38715}
         savedCount={savedIds.size}
         onOpenUpload={() => setUploadOpen(true)}
+        onLogoSecretTrigger={() => setAdminMode(true)}
+      />
+
+      <AdminConsole
+        isOpen={adminMode}
+        onClose={() => setAdminMode(false)}
+        onPapersUpdated={fetchCommunityPapers}
       />
 
       {activeTab === 'images' ? (
@@ -367,8 +381,6 @@ export default function App() {
               setActiveTab('papers')
               handleFilterChange('category', cat)
             }}
-            savedCount={savedIds.size}
-            solvedCount={solvedIds.size}
           />
 
           <FilterBar

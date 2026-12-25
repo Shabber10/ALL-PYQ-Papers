@@ -14,10 +14,13 @@ export function parseRoute(pathname, search, papers) {
 
   const params = new URLSearchParams(search)
 
+  const rawCat = (params.get('cat') || params.get('category') || '').trim().toLowerCase()
+  const rawYear = (params.get('year') || '').trim()
+
   const state = {
     activeTab: 'papers',
-    category: '',
-    year: '',
+    category: VALID_CATEGORIES[rawCat] || '',
+    year: /^(19|20)\d{2}$/.test(rawYear) ? rawYear : '',
     paperId: null,
     bankSlug: null,
     search: params.get('q') || '',
@@ -88,32 +91,28 @@ export function parseRoute(pathname, search, papers) {
 }
 
 export function buildRoute({ activeTab, filters, selectedPaper, selectedBankSlug }) {
-  let path = '/papers'
+  let path = '/'
+  const query = new URLSearchParams()
 
   if (activeTab === 'images') {
-    path = selectedBankSlug ? `/images/${encodeURIComponent(selectedBankSlug)}` : '/images'
-    return path
+    return selectedBankSlug ? `/images/${encodeURIComponent(selectedBankSlug)}` : '/images'
   }
 
   if (activeTab === 'saved') {
     path = selectedPaper ? `/saved/${encodeURIComponent(String(selectedPaper.id))}` : '/saved'
+  } else if (selectedPaper) {
+    path = `/papers/${encodeURIComponent(String(selectedPaper.id))}`
+    if (filters.category) query.set('cat', filters.category)
   } else {
-    if (selectedPaper) {
-      path = `/papers/${encodeURIComponent(String(selectedPaper.id))}`
-    } else if (filters.category) {
-      const catSlug = filters.category.toLowerCase()
-      path = filters.year ? `/papers/${catSlug}/${filters.year}` : `/papers/${catSlug}`
-    } else {
-      path = '/papers'
-    }
+    path = '/'
+    if (filters.category) query.set('cat', filters.category)
   }
 
-  const query = new URLSearchParams()
+  if (filters.year) query.set('year', filters.year)
   if (filters.search) query.set('q', filters.search)
   if (filters.subcategory) query.set('sub', filters.subcategory)
   if (filters.subject) query.set('subj', filters.subject)
   if (filters.status) query.set('status', filters.status)
-  if (selectedPaper && filters.year) query.set('year', filters.year)
 
   const qs = query.toString()
   return qs ? `${path}?${qs}` : path

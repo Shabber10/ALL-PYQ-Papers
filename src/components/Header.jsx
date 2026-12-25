@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { BookOpen, FileText, Image as ImageIcon, Bookmark, Upload } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 
@@ -8,12 +8,29 @@ export default function Header({
   totalPapers,
   totalImages,
   savedCount,
-  onOpenUpload
+  onOpenUpload,
+  onLogoSecretTrigger
 }) {
+  const tapCountRef = useRef(0)
+  const tapTimerRef = useRef(null)
+
+  const handleLogoTap = () => {
+    tapCountRef.current += 1
+    if (tapTimerRef.current) clearTimeout(tapTimerRef.current)
+    if (tapCountRef.current >= 5) {
+      tapCountRef.current = 0
+      if (onLogoSecretTrigger) onLogoSecretTrigger()
+      return
+    }
+    tapTimerRef.current = setTimeout(() => {
+      tapCountRef.current = 0
+    }, 2500)
+  }
+
   return (
     <header className="header">
       <div className="header-brand">
-        <div className="logo-badge">
+        <div className="logo-badge" onClick={handleLogoTap}>
           <BookOpen size={22} />
         </div>
         <div>

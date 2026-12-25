@@ -1,12 +1,10 @@
 import React from 'react'
-import { FileText, Award, Layers, Clipboard, Bookmark, CheckCircle2 } from 'lucide-react'
+import { FileText, Award, Layers, Clipboard } from 'lucide-react'
 
 export default function KPICards({
   stats,
   activeCategory,
-  onSelectCategory,
-  savedCount,
-  solvedCount
+  onSelectCategory
 }) {
   const cards = [
     {
@@ -39,51 +37,31 @@ export default function KPICards({
     }
   ]
 
-  const solvedPct = stats.total > 0 ? Math.min(100, Math.round((solvedCount / stats.total) * 100)) : 0
-
   return (
-    <>
-      <div className="kpi-grid">
-        {cards.map((card) => {
-          const isActive =
-            card.key === ''
-              ? activeCategory === ''
-              : card.key === 'JEE'
-                ? activeCategory === 'JEE' || activeCategory === 'NEET'
-                : activeCategory === card.key
+    <div className="kpi-grid">
+      {cards.map((card) => {
+        const isActive =
+          card.key === ''
+            ? activeCategory === ''
+            : card.key === 'JEE'
+              ? activeCategory === 'JEE' || activeCategory === 'NEET'
+              : activeCategory === card.key
 
-          return (
-            <button
-              key={card.label}
-              type="button"
-              className={`kpi-card ${card.tone} ${isActive ? 'active' : ''}`}
-              onClick={() => onSelectCategory(card.key)}
-            >
-              <div className="kpi-icon-wrapper">{card.icon}</div>
-              <div className="kpi-info">
-                <span className="kpi-label">{card.label}</span>
-                <span className="kpi-value">{card.value.toLocaleString()}</span>
-              </div>
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="progress-strip">
-        <div className="progress-metrics">
-          <span className="progress-metric">
-            <CheckCircle2 size={16} color="var(--emerald-text)" />
-            Solved: {solvedCount} / {stats.total.toLocaleString()} ({solvedPct}%)
-          </span>
-          <span className="progress-metric">
-            <Bookmark size={16} color="var(--amber-text)" />
-            Bookmarked: {savedCount}
-          </span>
-        </div>
-        <div className="progress-bar-track" aria-label="Solved progress">
-          <div className="progress-bar-fill" style={{ width: `${solvedPct}%` }} />
-        </div>
-      </div>
-    </>
+        return (
+          <button
+            key={card.label}
+            type="button"
+            className={`kpi-card ${card.tone} ${isActive ? 'active' : ''}`}
+            onClick={() => onSelectCategory(card.key)}
+          >
+            <div className="kpi-icon-wrapper">{card.icon}</div>
+            <div className="kpi-info">
+              <span className="kpi-label">{card.label}</span>
+              <span className="kpi-value">{card.value.toLocaleString()}</span>
+            </div>
+          </button>
+        )
+      })}
+    </div>
   )
 }
