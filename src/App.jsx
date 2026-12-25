@@ -62,7 +62,7 @@ export default function App() {
   })
   const [previewPaper, setPreviewPaper] = useState(null)
   const [uploadOpen, setUploadOpen] = useState(false)
-  const [adminMode, setAdminMode] = useState(false)
+  const [adminMode, setAdminMode] = useState(() => Boolean(initialRoute.isAdmin))
   const [communityPapers, setCommunityPapers] = useState([])
 
   const [savedIds, setSavedIds] = useState(() => loadIdSet(STORAGE_KEYS.saved))
@@ -133,6 +133,7 @@ export default function App() {
   useEffect(() => {
     const nextUrl = buildRoute({
       activeTab,
+      adminMode,
       filters,
       selectedPaper,
       selectedBankSlug
@@ -141,13 +142,14 @@ export default function App() {
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, '', nextUrl)
     }
-  }, [activeTab, filters, selectedPaper, selectedBankSlug])
+  }, [activeTab, adminMode, filters, selectedPaper, selectedBankSlug])
 
   // Handle browser Back / Forward navigation
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseRoute(window.location.pathname, window.location.search, allPapers)
       setActiveTab(parsed.activeTab)
+      setAdminMode(Boolean(parsed.isAdmin))
       setSelectedBankSlug(parsed.bankSlug)
       setFilters({
         search: parsed.search,

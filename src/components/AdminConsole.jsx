@@ -50,12 +50,22 @@ export default function AdminConsole({ isOpen, onClose, onPapersUpdated }) {
       setAuthLoading(false)
       return
     }
+    const syncCookie = (active) => {
+      const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+      if (active) {
+        document.cookie = `all_pyq_admin_active=1; path=/; max-age=604800; SameSite=Lax${secure}`
+      } else {
+        document.cookie = `all_pyq_admin_active=; path=/; max-age=0; SameSite=Lax${secure}`
+      }
+    }
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
+      syncCookie(Boolean(data.session))
       setAuthLoading(false)
     })
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
+      syncCookie(Boolean(nextSession))
     })
     return () => listener.subscription.unsubscribe()
   }, [])
