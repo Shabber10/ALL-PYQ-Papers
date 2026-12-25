@@ -129,7 +129,7 @@ export default function App() {
     localStorage.setItem(STORAGE_KEYS.recent, JSON.stringify(recentIds))
   }, [recentIds])
 
-  // Sync RESTful path URL
+  // Sync RESTful path URL & dynamic route metadata
   useEffect(() => {
     const nextUrl = buildRoute({
       activeTab,
@@ -142,6 +142,38 @@ export default function App() {
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, '', nextUrl)
     }
+
+    let pageTitle = 'ALL-PYQ-Papers — Previous Year Question Papers Archive'
+    let pageDesc =
+      'Search, preview, bookmark, and download 2,870+ Previous Year Question Papers (UPSC, JEE, NEET, State & Central Boards) and 38,700+ question images.'
+    if (adminMode) {
+      pageTitle = 'Admin Console — ALL-PYQ-Papers'
+    } else if (activeTab === 'images') {
+      pageTitle = selectedBankSlug
+        ? `${selectedBankSlug.toUpperCase()} Image Bank — ALL-PYQ-Papers`
+        : 'Question Image Bank — ALL-PYQ-Papers'
+    } else if (activeTab === 'saved') {
+      pageTitle = 'Saved Papers — ALL-PYQ-Papers'
+    } else if (selectedPaper) {
+      pageTitle = `${selectedPaper.subject} (${selectedPaper.year}) — ALL-PYQ-Papers`
+    } else if (filters.category) {
+      pageTitle = filters.year
+        ? `${filters.category} ${filters.year} Question Papers — ALL-PYQ-Papers`
+        : `${filters.category} Question Papers — ALL-PYQ-Papers`
+      pageDesc = `Browse and download ${filters.category} previous year question papers.`
+    }
+    document.title = pageTitle
+
+    const metaDesc = document.querySelector('meta[name="description"]')
+    if (metaDesc) metaDesc.setAttribute('content', pageDesc)
+
+    let metaRobots = document.querySelector('meta[name="robots"]')
+    if (!metaRobots) {
+      metaRobots = document.createElement('meta')
+      metaRobots.setAttribute('name', 'robots')
+      document.head.appendChild(metaRobots)
+    }
+    metaRobots.setAttribute('content', adminMode ? 'noindex, nofollow' : 'index, follow')
   }, [activeTab, adminMode, filters, selectedPaper, selectedBankSlug])
 
   // Handle browser Back / Forward navigation
